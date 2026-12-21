@@ -1,0 +1,323 @@
+/* ---------- Easy edits: text colours, accent, vertical layout ---------- */
+:root {
+  --text: rgba(255, 255, 255, .92);
+  --text-muted: rgba(255, 255, 255, .68);
+  --accent: #ffb347;
+
+  --hole-y: 39%;   /* centre of the black hole (main.js reads this too) */
+  --name-y: clamp(72%, calc(var(--links-y) - 9px - var(--name-size) * 1.22), 82%);   /* centre of the name: sits a little over one letter-height above the links; phones: see below */
+  --scrim-x: -60%; /* how far the dark shade behind the name reaches sideways, as a share of the name's width */
+  --links-y: 90%;  /* centre of the links */
+
+  --name-size: clamp(2.5rem, 1.15rem + 3.2vw, 6rem);
+  --name-weight: 200;
+  --name-spacing: .45em;
+  --name-spacing-from: .6em;   /* where the entrance starts */
+  --links-gap: 40px;
+
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #000;
+}
+
+body {
+  color: var(--text);
+  font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, Inter,
+    "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.stage, main { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100dvh; }
+
+/* ---------- Simulation canvas ---------- */
+#sim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+#sim.is-ready { opacity: 1; transition: opacity 1.6s var(--ease); }
+#sim.is-dragging { cursor: grabbing; }
+
+/* Text sits above the canvas but lets drags through; only controls take the pointer. */
+main { pointer-events: none; -webkit-user-select: none; user-select: none; }
+main a, main button, main section { pointer-events: auto; }
+main section { -webkit-user-select: text; user-select: text; }
+
+/* ---------- Name ---------- */
+.title {
+  position: absolute;
+  top: var(--name-y);
+  left: 50%;
+  transform: translate(-50%, calc(var(--name-size) * -.6));
+  text-align: center;
+}
+
+.title::before {             /* soft dark scrim: keeps text readable over the disc */
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -125% var(--scrim-x);   /* wide, so both ends of a long name are covered, not just its middle */
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .64), rgba(0, 0, 0, .56) 38%, rgba(0, 0, 0, .3) 68%, rgba(0, 0, 0, .1) 86%, transparent);
+}
+
+main::before {               /* a second, wider scrim; main.js fades it in when a view puts bright gas behind the text */
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 35%;
+  bottom: -30%;
+  left: 50%;
+  width: max(150%, 1100px);
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .68), rgba(0, 0, 0, .66) 40%, rgba(0, 0, 0, .46) 62%, rgba(0, 0, 0, .18) 82%, transparent);
+  opacity: var(--shade, 0);
+}
+
+h1 {
+  font-size: var(--name-size);
+  font-weight: var(--name-weight);
+  line-height: 1.2;
+  letter-spacing: var(--name-spacing);
+  padding-left: var(--name-spacing);   /* balances the trailing letter-space: true optical centre */
+  width: max-content;
+  margin-inline: auto;
+  text-transform: uppercase;
+  text-shadow: 0 1px 18px rgba(0, 0, 0, .55);
+}
+
+/* ---------- Links ---------- */
+nav {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(calc(100% - var(--links-y) - 22px), env(safe-area-inset-bottom) + 10px);
+}
+
+nav ul { display: flex; justify-content: center; gap: var(--links-gap); list-style: none; }
+
+nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  color: var(--text-muted);
+  text-decoration: none;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, .8);
+  transition: color .35s var(--ease), transform .35s var(--ease), filter .35s var(--ease);
+}
+nav a::before { content: ""; position: absolute; inset: 0 -10px; }   /* wider tap target, same visual gap */
+
+nav svg { flex: none; }
+
+nav span {
+  position: relative;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: .3em;
+  margin-right: -.3em;
+  text-transform: uppercase;
+}
+
+nav .primary { color: var(--text); }   /* GitHub is the primary link: a little brighter than the others */
+
+nav a:focus-visible { color: var(--accent); transform: translateY(-2px); filter: drop-shadow(0 0 9px rgba(255, 179, 71, .4)); }
+@media (hover: hover) {
+  nav a:hover { color: var(--accent); transform: translateY(-2px); filter: drop-shadow(0 0 9px rgba(255, 179, 71, .4)); }
+}
+
+:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 5px; border-radius: 3px; }
+
+/* ---------- GitHub link ---------- */
+.code-link {
+  position: absolute;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  right: calc(12px + env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 12px;
+  color: rgba(190, 190, 195, .72);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, .8);
+  text-decoration: none;
+  transition: color .35s var(--ease);
+}
+@media (hover: hover) { .code-link:hover { color: var(--accent); } }
+.code-link:focus-visible { color: var(--accent); outline-offset: -7px; }
+
+/* ---------- Entrance: the hole (see #sim.is-ready), then name, links ----------
+   Fixed delays, so the text never waits for the graphics chip. */
+@keyframes appear { from { opacity: 0; } }
+@keyframes settle { from { opacity: 0; letter-spacing: var(--name-spacing-from); padding-left: var(--name-spacing-from); } }
+h1 { animation: settle 1.4s var(--ease) .9s backwards; }
+.title::before { animation: appear 1.4s var(--ease) .9s backwards; }
+nav li { animation: appear 1.2s var(--ease) 1.8s backwards; }
+nav li:nth-child(2) { animation-delay: 1.92s; }
+nav li:nth-child(3) { animation-delay: 2.04s; }
+.code-link { animation: appear 1.2s var(--ease) 2.16s backwards; }
+nav li:focus-within, .code-link:focus-visible { opacity: 1 !important; }   /* keyboard users see their focus at once */
+
+/* ---------- Hint ---------- */
+.hint {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: calc(28px + env(safe-area-inset-top));
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: .16em;
+  color: var(--text-muted);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, .8);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s var(--ease);
+}
+.hint.is-visible { opacity: 1; }
+
+/* ---------- CSS black hole (no WebGL2, no JavaScript) ---------- */
+.fallback { display: none; position: absolute; inset: 0; overflow: hidden; --r: min(19.3vh, 22.9vw); }
+.no-webgl .fallback, .is-slow .fallback { display: block; animation: fade 1.6s var(--ease) both; }
+.no-webgl #sim { visibility: hidden; }
+.fallback > div { position: absolute; top: var(--hole-y); left: 50%; transform: translate(-50%, -50%); }
+
+.fallback > .fb-stars {
+  top: 0; left: 0; width: 1.5px; height: 1.5px; border-radius: 50%; transform: none;
+  box-shadow:
+    45.3vw 55.7vh rgba(255,220,184,0.77), 45.3vw 84.1vh rgba(255,220,184,0.22), 62.7vw 78.1vh rgba(255,236,214,0.22),
+    14.9vw 53.7vh rgba(255,255,255,0.71), 59.4vw 40.0vh rgba(214,228,255,0.29), 62.1vw 81.8vh rgba(255,255,255,0.22),
+    19.6vw 25.2vh rgba(255,220,184,0.22), 33.0vw 58.7vh rgba(214,228,255,0.23), 63.7vw 50.0vh rgba(255,220,184,0.42),
+    65.2vw 41.1vh rgba(255,255,255,0.34), 70.4vw 32.3vh rgba(255,236,214,0.23), 3.9vw 56.1vh rgba(255,255,255,0.22),
+    84.0vw 39.1vh rgba(255,255,255,0.84), 21.9vw 91.0vh rgba(255,220,184,0.22), 97.1vw 40.2vh rgba(214,228,255,0.22),
+    77.3vw 27.9vh rgba(255,236,214,0.22), 2.5vw 41.4vh rgba(214,228,255,0.77), 25.1vw 11.7vh rgba(255,220,184,0.22),
+    18.4vw 55.7vh rgba(214,228,255,0.28), 97.6vw 75.9vh rgba(255,220,184,0.27), 12.4vw 42.4vh rgba(255,236,214,0.23),
+    85.7vw 95.6vh rgba(255,255,255,0.37), 21.6vw 39.9vh rgba(255,255,255,0.66), 5.1vw 16.1vh rgba(255,255,255,0.28),
+    76.7vw 33.6vh rgba(255,255,255,0.24), 8.3vw 22.0vh rgba(255,255,255,0.40), 59.9vw 37.7vh rgba(255,220,184,0.29),
+    82.6vw 15.0vh rgba(214,228,255,0.26), 31.5vw 23.9vh rgba(214,228,255,0.38), 16.5vw 62.4vh rgba(255,220,184,0.34),
+    87.5vw 59.9vh rgba(255,255,255,0.27), 11.7vw 51.2vh rgba(255,220,184,0.23), 26.2vw 81.1vh rgba(255,236,214,0.37),
+    52.0vw 91.2vh rgba(214,228,255,0.87), 23.4vw 55.7vh rgba(255,255,255,0.65), 28.5vw 90.1vh rgba(255,255,255,0.23),
+    7.8vw 41.5vh rgba(255,255,255,0.23), 18.3vw 37.4vh rgba(214,228,255,0.35), 10.0vw 15.3vh rgba(255,236,214,0.28),
+    65.4vw 68.4vh rgba(214,228,255,0.36), 58.8vw 90.7vh rgba(255,236,214,0.29), 69.7vw 94.4vh rgba(255,255,255,0.22),
+    48.3vw 72.1vh rgba(255,255,255,0.24), 8.4vw 54.4vh rgba(214,228,255,0.50), 78.7vw 89.8vh rgba(255,220,184,0.25),
+    89.3vw 85.6vh rgba(255,255,255,0.27), 85.6vw 57.0vh rgba(255,220,184,0.39), 38.2vw 3.2vh rgba(255,255,255,0.22),
+    63.7vw 97.4vh rgba(255,236,214,0.70), 39.1vw 72.6vh rgba(255,220,184,0.36), 46.3vw 54.0vh rgba(255,255,255,0.32),
+    31.4vw 10.4vh rgba(255,255,255,0.22), 49.7vw 61.0vh rgba(255,236,214,0.77), 88.8vw 37.3vh rgba(214,228,255,0.22),
+    51.8vw 74.4vh rgba(255,220,184,0.25), 49.8vw 25.2vh rgba(255,236,214,0.27), 20.5vw 43.4vh rgba(214,228,255,0.59),
+    87.3vw 38.9vh rgba(255,236,214,0.36), 21.6vw 14.9vh rgba(255,255,255,0.25), 70.7vw 93.2vh rgba(214,228,255,0.23),
+    12.1vw 47.2vh rgba(255,220,184,0.78), 38.5vw 51.9vh rgba(255,220,184,0.43), 32.4vw 81.6vh rgba(255,255,255,0.24),
+    67.5vw 29.0vh rgba(255,255,255,0.25);
+}
+.fb-glow {
+  width: calc(var(--r) * 8);
+  height: calc(var(--r) * 5.4);
+  background: radial-gradient(closest-side, rgba(255, 170, 85, .2), rgba(230, 110, 35, .08) 42%, rgba(120, 45, 10, .025) 70%, transparent);
+}
+.fb-hole {
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  border-radius: 50%;
+  background: #000;
+  box-shadow: 0 0 0 1px rgba(255, 240, 216, .95), 0 0 7px 1px rgba(255, 214, 160, .6);
+}
+.fb-ring {
+  width: calc(var(--r) * 2.9);
+  height: calc(var(--r) * 2.9);
+}
+.fb-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 200deg, #fff4e2, #ffdca6 10%, #ffb347 26%, #d9701f 44%, #96400f 58%, #d9701f 72%, #ffcf8f 88%, #fff4e2);
+  -webkit-mask: radial-gradient(closest-side, transparent 71%, rgba(0, 0, 0, .95) 75%, rgba(0, 0, 0, .5) 83%, rgba(0, 0, 0, .12) 93%, transparent);
+  mask: radial-gradient(closest-side, transparent 71%, rgba(0, 0, 0, .95) 75%, rgba(0, 0, 0, .5) 83%, rgba(0, 0, 0, .12) 93%, transparent);
+  animation: spin 80s linear infinite;
+}
+.fb-disc, .fb-front::before {
+  width: calc(var(--r) * 9);
+  height: calc(var(--r) * 1.2);
+  background: radial-gradient(closest-side, transparent 21%, #fff1dc 23%, #ffce8c 32%, rgba(255, 160, 62, .78) 44%, rgba(190, 80, 22, .42) 62%, rgba(110, 38, 8, .14) 82%, transparent);
+  -webkit-mask: linear-gradient(90deg, #000, rgba(0, 0, 0, .5));
+  mask: linear-gradient(90deg, #000, rgba(0, 0, 0, .5));
+}
+.fb-front {                  /* the near side of the disc, only where it passes in front of the hole */
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  border-radius: 50%;
+  overflow: hidden;
+}
+.fb-front::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  clip-path: inset(50% 0 0);
+}
+
+@keyframes spin { to { transform: rotate(1turn); } }
+@keyframes fade { from { opacity: 0; } }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 640px) {
+  :root { --name-y: 74%; --scrim-x: -22%; --name-size: clamp(2.1rem, 11.4vw, 3.5rem); --name-spacing: .38em; --name-spacing-from: .5em; --name-weight: 250; --links-gap: 24px; }
+  h1 { width: min-content; line-height: 1.24; }          /* stacks as SUBHAAN over SYED */
+  .title { transform: translate(-50%, calc(var(--name-size) * -1.24)); }
+  nav a { gap: 8px; }
+  .hint { top: calc(15px + env(safe-area-inset-top)); left: calc(16px + env(safe-area-inset-left)); right: auto; text-align: left; letter-spacing: .06em; }   /* the top row: hint on the left, link on the right */
+}
+@media (max-width: 344px) { .hint { top: calc(52px + env(safe-area-inset-top)); } }   /* no room beside the link: below it */
+@media (max-width: 640px) and (max-height: 700px) { :root { --links-y: 88.5%; --name-y: 71%; } }   /* short phones: room for a two-line name */
+@media (max-width: 350px) { :root { --links-gap: 14px; } nav span { letter-spacing: .2em; margin-right: -.2em; } }
+
+/* Landscape phones: a smaller name, the hint closer to the edge */
+@media (max-height: 460px) and (min-width: 500px) {
+  :root { --name-size: 2.5rem; }
+  .hint { top: 14px; }
+}
+
+/* Phones and tablets (and any short window): keep the link inside the safe area. */
+@media (max-width: 960px), (max-height: 460px) {
+  .code-link { bottom: calc(4px + env(safe-area-inset-bottom)); right: calc(4px + env(safe-area-inset-right)); }
+}
+
+/* ---------- Reduced motion: a plain fade, nothing slides or spins ---------- */
+@media (prefers-reduced-motion: reduce) {
+  h1, .title::before, nav li, nav li:nth-child(n), .code-link { animation: appear 1s linear .3s backwards; }
+  nav a:hover, nav a:focus-visible { transform: none; }
+  .fb-ring::before { animation: none; }
+}
+
+/* ---------- ?test=shadow: only the canvas ---------- */
+.is-test main, .is-test .hint { display: none; }
+.is-test #sim.is-ready { transition: none; }
+
+/* ---------- ?debug ---------- */
+.debug {
+  position: fixed; top: 14px; left: 16px;
+  font: 11px/1.5 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--text-muted);
+  text-shadow: 0 1px 4px #000;
+  pointer-events: none;
+}
