@@ -16,7 +16,7 @@ My personal page: a name, three links, and a black hole that your graphics chip 
 
 ## GitHub link
 
-A link in the top-right corner opens this page's GitHub repository.
+A link in the bottom-right corner opens this page's GitHub repository.
 
 ## How sharp is it
 
