@@ -29,6 +29,22 @@ The gas closest to the hole moves at half the speed of light.
 
 The light, the speeds and the shapes follow real physics. The pattern in the gas and the positions of the stars are made up.
 
+## How do you run it?
+
+The easiest way is to [open the website](https://subhaan-s.github.io/). There's nothing to install.
+
+To run your own copy, paste this into a terminal, the app where you type commands to your computer. You need Git and Python 3.
+
+```bash
+git clone https://github.com/subhaan-s/subhaan-s.github.io.git
+cd subhaan-s.github.io
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000 in your browser. Press `Ctrl + C` in the terminal to stop it.
+
+Drag to look around, scroll to zoom, and double-click to reset the view.
+
 ## What would I like to do next?
 
 - Make it spin. Real black holes are expected to spin, and that would push the shadow off to one side.
@@ -43,6 +59,6 @@ The light, the speeds and the shapes follow real physics. The pattern in the gas
 - The disc runs from the innermost stable orbit (r = 6M) outward, with Keplerian speeds. Doppler and gravitational shift scale its brightness by g⁴.
 - It's a WebGL2 fragment shader with temporal anti-aliasing, bloom and a resolution scaler that targets 60 fps.
 - About 75 KB of HTML, CSS and JavaScript. No libraries, no build step, no tracking.
-- To run it, download the repo and open `index.html`. Add `?debug` to the address to see the frame rate, or `?test=shadow` for the bare shadow used in the size check.
+- Add `?debug` to the address to see the frame rate, or `?test=shadow` for the bare shadow used in the size check.
 
 </details>
